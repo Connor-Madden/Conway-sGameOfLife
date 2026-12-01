@@ -237,11 +237,12 @@ int main(int argc, char* argv[]) {
     while (!WindowShouldClose()) {
 
         float deltaTime = GetFrameTime();
-        if(!started && IsKeyPressed(KEY_SPACE ))\
+        if(!started && IsKeyPressed(KEY_SPACE))
         {
           started = true;
           start = clock();
         }
+
         if (started && !finished) {
 
             accumulator += deltaTime;
