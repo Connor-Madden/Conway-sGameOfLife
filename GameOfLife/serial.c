@@ -1,14 +1,8 @@
-//SERIAL implementation
-//draws only the first and last generation to reduce overhead
-#include "raylib.h"
-#include <stdio.h>
+
+// SERIAL implementation
+// Runs the simulation without any GUI or printing for timing purposes
+
 #include <stdlib.h>
-
-#define SCREEN_WIDTH 1000
-#define SCREEN_HEIGHT 800
-
-#define HEADER_HEIGHT 60
-#define GRID_HEIGHT (SCREEN_HEIGHT - HEADER_HEIGHT)
 
 typedef struct {
     int rows;
@@ -31,10 +25,12 @@ void freeGameboard(Gameboard* board) {
 
     if (board->nextgameboard != NULL) {
         for (int i = 0; i < board->rows; i++) {
+
             free(board->nextgameboard[i]);
         }
         free(board->nextgameboard);
     }
+
 }
 
 
@@ -44,12 +40,14 @@ void generate(Gameboard* board, int rows, int columns, int seed) {
     board->rows = rows;
     board->columns = columns;
     board->seed = seed;
+    
+
 
     board->gameboard = calloc(rows, sizeof(int*));
     board->nextgameboard = calloc(rows, sizeof(int*));
+    
 
     if (board->gameboard == NULL || board->nextgameboard == NULL) {
-        printf("Memory allocation failed.\n");
         freeGameboard(board);
         exit(1);
     }
@@ -62,7 +60,6 @@ void generate(Gameboard* board, int rows, int columns, int seed) {
         if (board->gameboard[i] == NULL ||
             board->nextgameboard[i] == NULL) {
 
-            printf("Memory allocation failed.\n");
             freeGameboard(board);
             exit(1);
         }
@@ -135,47 +132,9 @@ void step(Gameboard* board) {
 }
 
 
-// Draws the header separately from the gameboard
-void drawHeader(const char* text) {
-
-    DrawRectangle(0, 0, SCREEN_WIDTH, HEADER_HEIGHT, BLACK);
-
-    DrawText(text, 10, 15, 25, WHITE);
-}
-
-
-// Draws the gameboard underneath the header
-void drawGameboard(Gameboard board) {
-
-    float cellWidth = (float)SCREEN_WIDTH / board.columns;
-    float cellHeight = (float)GRID_HEIGHT / board.rows;
-
-    for (int row = 0; row < board.rows; row++) {
-        for (int col = 0; col < board.columns; col++) {
-
-            Color color = board.gameboard[row][col] == 1
-                          ? WHITE : DARKGRAY;
-
-            int x = (int)(col * cellWidth);
-            int y = HEADER_HEIGHT + (int)(row * cellHeight);
-
-            int width = (int)((col + 1) * cellWidth) - x;
-            int height = (int)((row + 1) * cellHeight)
-                         - (int)(row * cellHeight);
-
-            DrawRectangle(x, y, width, height, color);
-
-            // Draw the cell border
-            DrawRectangleLines(x, y, width, height, BLACK);
-        }
-    }
-}
-
-
 int main(int argc, char* argv[]) {
 
     if (argc != 5) {
-        printf("Usage: %s <rows> <columns> <seed> <generations>\n", argv[0]);
         return 1;
     }
 
@@ -185,7 +144,6 @@ int main(int argc, char* argv[]) {
     int runtime = atoi(argv[4]);
 
     if (rows <= 0 || columns <= 0 || runtime < 0) {
-        printf("Invalid arguments.\n");
         return 1;
     }
 
@@ -193,66 +151,12 @@ int main(int argc, char* argv[]) {
 
     generate(&gameboard, rows, columns, seed);
 
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Conway's Game of Life");
-    SetTargetFPS(60);
-
-    // Display the initial generation
-    while (!WindowShouldClose()) {
-
-        BeginDrawing();
-
-        ClearBackground(BLACK);
-
-        drawHeader("Conway's Game of Life - Initial Generation");
-
-        drawGameboard(gameboard);
-
-        DrawText("Press SPACE to start simulation",
-                 10, 40, 15, LIGHTGRAY);
-
-        EndDrawing();
-
-        if (IsKeyPressed(KEY_SPACE)) {
-            break;
-        }
-    }
-
-    if (WindowShouldClose()) {
-        CloseWindow();
-        freeGameboard(&gameboard);
-        return 0;
-    }
-
-    // Measure simulation execution time
-    double start = GetTime();
-
+    // Run the simulation
     for (int i = 0; i < runtime; i++) {
         step(&gameboard);
     }
 
-    double end = GetTime();
-
-    double elapsed = end - start;
-
-    printf("Simulation completed.\n");
-    printf("Generations: %d\n", runtime);
-    printf("Execution time: %.6f seconds\n", elapsed);
-
-    // Display the final generation
-    while (!WindowShouldClose()) {
-
-        BeginDrawing();
-
-        ClearBackground(BLACK);
-
-        drawHeader("Conway's Game of Life - Final Generation");
-
-        drawGameboard(gameboard);
-
-        EndDrawing();
-    }
-
-    CloseWindow();
+    // Clean up
     freeGameboard(&gameboard);
 
     return 0;

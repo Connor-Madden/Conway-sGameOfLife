@@ -227,17 +227,23 @@ int main(int argc, char* argv[]) {
 
     int generations = 0;
     float accumulator = 0.0f;
-
+    
+    bool started = false;
     bool finished = (runtime == 0 || allZero(gameboard));
 
-    clock_t start = clock();
+    clock_t start;
 
     // Main rendering loop
     while (!WindowShouldClose()) {
 
         float deltaTime = GetFrameTime();
+        if(!started && IsKeyPressed(KEY_SPACE))
+        {
+          started = true;
+          start = clock();
+        }
 
-        if (!finished) {
+        if (started && !finished) {
 
             accumulator += deltaTime;
 
