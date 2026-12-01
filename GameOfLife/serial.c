@@ -1,126 +1,259 @@
-#include <stdlib.h>
+//SERIAL implementation
+//draws only the first and last generation to reduce overhead
+#include "raylib.h"
 #include <stdio.h>
-#include <stdbool.h>
+#include <stdlib.h>
+
+#define SCREEN_WIDTH 1000
+#define SCREEN_HEIGHT 800
+
+#define HEADER_HEIGHT 60
+#define GRID_HEIGHT (SCREEN_HEIGHT - HEADER_HEIGHT)
 
 typedef struct {
     int rows;
     int columns;
     int seed;
-    int **gameboard;
-    int **nextgameboard;
+    int** gameboard;
+    int** nextgameboard;
 } Gameboard;
 
-bool allZero(Gameboard board) {
-    for (int i = 0; i < board.rows; i++) {
-        for (int j = 0; j < board.columns; j++) {
-            if (board.gameboard[i][j] != 0) {
-                return false;
-            }
+
+// Frees the memory allocated for the gameboard
+void freeGameboard(Gameboard* board) {
+
+    if (board->gameboard != NULL) {
+        for (int i = 0; i < board->rows; i++) {
+            free(board->gameboard[i]);
         }
+        free(board->gameboard);
     }
 
-    return true;
+    if (board->nextgameboard != NULL) {
+        for (int i = 0; i < board->rows; i++) {
+            free(board->nextgameboard[i]);
+        }
+        free(board->nextgameboard);
+    }
 }
-Gameboard generate(int rows, int columns, int seed) {
-    Gameboard board;
 
-    board.rows = rows;
-    board.columns = columns;
-    board.seed = seed;
 
-    board.gameboard = malloc(rows * sizeof(int *));
-    board.nextgameboard = malloc(rows * sizeof(int *));
+// Initializes the gameboard with random values
+void generate(Gameboard* board, int rows, int columns, int seed) {
+
+    board->rows = rows;
+    board->columns = columns;
+    board->seed = seed;
+
+    board->gameboard = calloc(rows, sizeof(int*));
+    board->nextgameboard = calloc(rows, sizeof(int*));
+
+    if (board->gameboard == NULL || board->nextgameboard == NULL) {
+        printf("Memory allocation failed.\n");
+        freeGameboard(board);
+        exit(1);
+    }
 
     for (int i = 0; i < rows; i++) {
-        board.gameboard[i] = malloc(columns * sizeof(int));
-        board.nextgameboard[i] = malloc(columns * sizeof(int));
+
+        board->gameboard[i] = calloc(columns, sizeof(int));
+        board->nextgameboard[i] = calloc(columns, sizeof(int));
+
+        if (board->gameboard[i] == NULL ||
+            board->nextgameboard[i] == NULL) {
+
+            printf("Memory allocation failed.\n");
+            freeGameboard(board);
+            exit(1);
+        }
     }
 
     srand(seed);
 
     for (int i = 0; i < rows; i++) {
         for (int j = 0; j < columns; j++) {
-            board.gameboard[i][j] = rand() % 2;
-            board.nextgameboard[i][j] = 0;
+            board->gameboard[i][j] = rand() % 2;
         }
     }
-
-    return board;
 }
 
-void printGameboard(Gameboard board) {
-    for (int i = 0; i < board.rows; i++) {
-        for (int j = 0; j < board.columns; j++) {
-            printf("%d ", board.gameboard[i][j]);
-        }
-        printf("\n");
-    }
-}
 
-void freeGameboard(Gameboard board) {
-    for (int i = 0; i < board.rows; i++) {
-        free(board.gameboard[i]);
-        free(board.nextgameboard[i]);
-    }
+// Calculates the next generation
+void step(Gameboard* board) {
 
-    free(board.gameboard);
-    free(board.nextgameboard);
-}
-
-void step(Gameboard *board)
-{
     int rowOffsets[] = {-1, -1, -1, 0, 0, 1, 1, 1};
-    int colOffsets[] = {-1,  0,  1, -1, 1, -1, 0, 1};
+    int colOffsets[] = {-1, 0, 1, -1, 1, -1, 0, 1};
 
-    for(int i = 0; i < board->rows; i++)
-    {
-        for(int j = 0; j < board->columns; j++)
-        {
-            int neighbours = 0;
+    for (int row = 0; row < board->rows; row++) {
+        for (int col = 0; col < board->columns; col++) {
 
-            for (int k = 0; k < 8; k++) {
-                int neighbourRow = i + rowOffsets[k];
-                int neighbourCol = j + colOffsets[k];
+            int neighbors = 0;
 
-                if (neighbourRow >= 0 && neighbourRow < board->rows && neighbourCol >= 0 && neighbourCol < board->columns) {
-                    if(board->gameboard[neighbourRow][neighbourCol] == 1) neighbours++;
+            // Count the living neighbors
+            for (int i = 0; i < 8; i++) {
+
+                int neighborRow = row + rowOffsets[i];
+                int neighborCol = col + colOffsets[i];
+
+                if (neighborRow >= 0 &&
+                    neighborRow < board->rows &&
+                    neighborCol >= 0 &&
+                    neighborCol < board->columns) {
+
+                    neighbors += board->gameboard[neighborRow][neighborCol];
                 }
             }
-            if(board->gameboard[i][j] == 0 && neighbours == 3) board->nextgameboard[i][j] = 1;
-            else if(board->gameboard[i][j] == 1 && (neighbours == 2 || neighbours == 3)) board->nextgameboard[i][j] = 1;
-            else board->nextgameboard[i][j] = 0;
+
+            int currentCell = board->gameboard[row][col];
+
+            // Apply Conway's Game of Life rules
+            if (currentCell == 1) {
+
+                if (neighbors == 2 || neighbors == 3) {
+                    board->nextgameboard[row][col] = 1;
+                }
+                else {
+                    board->nextgameboard[row][col] = 0;
+                }
+            }
+            else {
+
+                if (neighbors == 3) {
+                    board->nextgameboard[row][col] = 1;
+                }
+                else {
+                    board->nextgameboard[row][col] = 0;
+                }
+            }
         }
     }
 
-    // Swap the boards
-    int **temp = board->gameboard;
+    // Swap the current and next gameboards
+    int** temp = board->gameboard;
     board->gameboard = board->nextgameboard;
     board->nextgameboard = temp;
 }
 
-int main(int arc, char *argv[]) {
-    
+
+// Draws the header separately from the gameboard
+void drawHeader(const char* text) {
+
+    DrawRectangle(0, 0, SCREEN_WIDTH, HEADER_HEIGHT, BLACK);
+
+    DrawText(text, 10, 15, 25, WHITE);
+}
+
+
+// Draws the gameboard underneath the header
+void drawGameboard(Gameboard board) {
+
+    float cellWidth = (float)SCREEN_WIDTH / board.columns;
+    float cellHeight = (float)GRID_HEIGHT / board.rows;
+
+    for (int row = 0; row < board.rows; row++) {
+        for (int col = 0; col < board.columns; col++) {
+
+            Color color = board.gameboard[row][col] == 1
+                          ? WHITE : DARKGRAY;
+
+            int x = (int)(col * cellWidth);
+            int y = HEADER_HEIGHT + (int)(row * cellHeight);
+
+            int width = (int)((col + 1) * cellWidth) - x;
+            int height = (int)((row + 1) * cellHeight)
+                         - (int)(row * cellHeight);
+
+            DrawRectangle(x, y, width, height, color);
+
+            // Draw the cell border
+            DrawRectangleLines(x, y, width, height, BLACK);
+        }
+    }
+}
+
+
+int main(int argc, char* argv[]) {
+
+    if (argc != 5) {
+        printf("Usage: %s <rows> <columns> <seed> <generations>\n", argv[0]);
+        return 1;
+    }
+
     int rows = atoi(argv[1]);
-    int cols = atoi(argv[2]);
+    int columns = atoi(argv[2]);
     int seed = atoi(argv[3]);
     int runtime = atoi(argv[4]);
-    Gameboard gameboard = generate(rows, cols, seed);
 
-    for(int i =0; i < runtime; i++)
-    {
-        if(allZero(gameboard)){ 
-            printf("All cells dead");
+    if (rows <= 0 || columns <= 0 || runtime < 0) {
+        printf("Invalid arguments.\n");
+        return 1;
+    }
+
+    Gameboard gameboard = {0};
+
+    generate(&gameboard, rows, columns, seed);
+
+    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Conway's Game of Life");
+    SetTargetFPS(60);
+
+    // Display the initial generation
+    while (!WindowShouldClose()) {
+
+        BeginDrawing();
+
+        ClearBackground(BLACK);
+
+        drawHeader("Conway's Game of Life - Initial Generation");
+
+        drawGameboard(gameboard);
+
+        DrawText("Press SPACE to start simulation",
+                 10, 40, 15, LIGHTGRAY);
+
+        EndDrawing();
+
+        if (IsKeyPressed(KEY_SPACE)) {
             break;
         }
-        printGameboard(gameboard);
-        for(int i = 0; i < gameboard.columns*2; i++)
-        {
-            printf("_");
-        }
-        printf("\n");
+    }
+
+    if (WindowShouldClose()) {
+        CloseWindow();
+        freeGameboard(&gameboard);
+        return 0;
+    }
+
+    // Measure simulation execution time
+    double start = GetTime();
+
+    for (int i = 0; i < runtime; i++) {
         step(&gameboard);
     }
-    freeGameboard(gameboard);
+
+    double end = GetTime();
+
+    double elapsed = end - start;
+
+    printf("Simulation completed.\n");
+    printf("Generations: %d\n", runtime);
+    printf("Execution time: %.6f seconds\n", elapsed);
+
+    // Display the final generation
+    while (!WindowShouldClose()) {
+
+        BeginDrawing();
+
+        ClearBackground(BLACK);
+
+        drawHeader("Conway's Game of Life - Final Generation");
+
+        drawGameboard(gameboard);
+
+        EndDrawing();
+    }
+
+    CloseWindow();
+    freeGameboard(&gameboard);
 
     return 0;
 }
