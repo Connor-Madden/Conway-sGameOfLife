@@ -25,10 +25,12 @@ void freeGameboard(Gameboard* board) {
 
     if (board->nextgameboard != NULL) {
         for (int i = 0; i < board->rows; i++) {
+
             free(board->nextgameboard[i]);
         }
         free(board->nextgameboard);
     }
+
 }
 
 
@@ -38,9 +40,12 @@ void generate(Gameboard* board, int rows, int columns, int seed) {
     board->rows = rows;
     board->columns = columns;
     board->seed = seed;
+    
+
 
     board->gameboard = calloc(rows, sizeof(int*));
     board->nextgameboard = calloc(rows, sizeof(int*));
+    
 
     if (board->gameboard == NULL || board->nextgameboard == NULL) {
         freeGameboard(board);
