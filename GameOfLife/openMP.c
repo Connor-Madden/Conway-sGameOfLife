@@ -1,15 +1,7 @@
 //PARALLEL openMP implementation
-//draws only the first and last generation to reduce overhead
-#include "raylib.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <omp.h>
-
-#define SCREEN_WIDTH 1000
-#define SCREEN_HEIGHT 800
-
-#define HEADER_HEIGHT 60
-#define GRID_HEIGHT (SCREEN_HEIGHT - HEADER_HEIGHT)
 
 typedef struct {
     int rows;
@@ -137,47 +129,7 @@ void step(Gameboard* board) {
     board->gameboard = board->nextgameboard;
     board->nextgameboard = temp;
 }
-
-
-// Draws the header separately from the gameboard
-void drawHeader(const char* text) {
-
-    DrawRectangle(0, 0, SCREEN_WIDTH, HEADER_HEIGHT, BLACK);
-
-    DrawText(text, 10, 15, 25, WHITE);
-}
-
-
-// Draws the gameboard underneath the header
-void drawGameboard(Gameboard board) {
-
-    float cellWidth = (float)SCREEN_WIDTH / board.columns;
-    float cellHeight = (float)GRID_HEIGHT / board.rows;
-
-    for (int row = 0; row < board.rows; row++) {
-        for (int col = 0; col < board.columns; col++) {
-
-            Color color = board.gameboard[row][col] == 1
-                          ? WHITE : DARKGRAY;
-
-            int x = (int)(col * cellWidth);
-            int y = HEADER_HEIGHT + (int)(row * cellHeight);
-
-            int width = (int)((col + 1) * cellWidth) - x;
-            int height = (int)((row + 1) * cellHeight)
-                         - (int)(row * cellHeight);
-
-            DrawRectangle(x, y, width, height, color);
-
-            // Draw the cell border
-            DrawRectangleLines(x, y, width, height, BLACK);
-        }
-    }
-}
-
-
 int main(int argc, char* argv[]) {
-
     if (argc != 5) {
         printf("Usage: %s <rows> <columns> <seed> <generations>\n", argv[0]);
         return 1;
@@ -197,68 +149,9 @@ int main(int argc, char* argv[]) {
 
     generate(&gameboard, rows, columns, seed);
 
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Conway's Game of Life - OpenMP");
-    SetTargetFPS(60);
-
-    // Display the initial generation
-    while (!WindowShouldClose()) {
-
-        BeginDrawing();
-
-        ClearBackground(BLACK);
-
-        drawHeader("Conway's Game of Life - OpenMP - Initial Generation");
-
-        drawGameboard(gameboard);
-
-        DrawText("Press SPACE to start simulation",
-                 10, 40, 15, LIGHTGRAY);
-
-        EndDrawing();
-
-        if (IsKeyPressed(KEY_SPACE)) {
-            break;
-        }
-    }
-
-    if (WindowShouldClose()) {
-        CloseWindow();
-        freeGameboard(&gameboard);
-        return 0;
-    }
-
-    // Measure simulation execution time
-    double start = omp_get_wtime();
-
     for (int i = 0; i < runtime; i++) {
         step(&gameboard);
     }
-
-    double end = omp_get_wtime();
-
-    double elapsed = end - start;
-
-    printf("Simulation completed.\n");
-    printf("Implementation: OpenMP\n");
-    printf("Threads: %d\n", omp_get_max_threads());
-    printf("Generations: %d\n", runtime);
-    printf("Execution time: %.6f seconds\n", elapsed);
-
-    // Display the final generation
-    while (!WindowShouldClose()) {
-
-        BeginDrawing();
-
-        ClearBackground(BLACK);
-
-        drawHeader("Conway's Game of Life - OpenMP - Final Generation");
-
-        drawGameboard(gameboard);
-
-        EndDrawing();
-    }
-
-    CloseWindow();
     freeGameboard(&gameboard);
 
     return 0;
