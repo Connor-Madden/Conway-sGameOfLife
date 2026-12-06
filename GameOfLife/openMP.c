@@ -130,8 +130,8 @@ void step(Gameboard* board) {
     board->nextgameboard = temp;
 }
 int main(int argc, char* argv[]) {
-    if (argc != 5) {
-        printf("Usage: %s <rows> <columns> <seed> <generations>\n", argv[0]);
+    if (argc != 5 && argc != 6) {
+        printf("Usage: %s <rows> <columns> <seed> <generations> [threads]\n", argv[0]);
         return 1;
     }
 
@@ -143,6 +143,17 @@ int main(int argc, char* argv[]) {
     if (rows <= 0 || columns <= 0 || runtime < 0) {
         printf("Invalid arguments.\n");
         return 1;
+    }
+
+    // Optional thread count; if omitted, OpenMP uses its default
+    // (OMP_NUM_THREADS or the number of cores)
+    if (argc == 6) {
+        int numThreads = atoi(argv[5]);
+        if (numThreads < 1) {
+            printf("Invalid thread count.\n");
+            return 1;
+        }
+        omp_set_num_threads(numThreads);
     }
 
     Gameboard gameboard = {0};
