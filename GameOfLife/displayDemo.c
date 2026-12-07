@@ -1,4 +1,4 @@
-
+//Required Console Arguments: <number of rows> <number of columns> <random seed value> <number of generations to run for>
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdbool.h>

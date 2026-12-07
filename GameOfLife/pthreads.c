@@ -1,3 +1,6 @@
+//Required Console Arguments: <number of rows> <number of columns> <random seed value> <number of generations to run for>
+
+
 // pthreads implementation
 #define _GNU_SOURCE
 #include <stdlib.h>

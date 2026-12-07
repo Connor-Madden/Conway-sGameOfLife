@@ -1,3 +1,7 @@
+//Required Console Arguments: <number of rows> <number of columns> <random seed value> <number of generations to run for>
+
+
+
 
 // SERIAL implementation
 // Runs the simulation without any GUI or printing for timing purposes

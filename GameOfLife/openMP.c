@@ -1,3 +1,6 @@
+//Required Console Arguments: <number of rows> <number of columns> <random seed value> <number of generations to run for>
+
+
 //PARALLEL openMP implementation
 #include <stdio.h>
 #include <stdlib.h>
